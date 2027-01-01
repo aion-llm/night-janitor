@@ -1,0 +1,62 @@
+#!/bin/sh
+# Tests run only inside directories made with mktemp. Nothing else is touched.
+HERE=$(cd "$(dirname "$0")" && pwd)
+NJ="python3 $HERE/night-janitor"
+W=$(mktemp -d)
+trap 'rm -rf "$W"' EXIT
+fail=0
+ok()  { echo "ok   - $1"; }
+bad() { echo "FAIL - $1"; fail=1; }
+has() { echo "$2" | grep -q -- "$3" && ok "$1" || { bad "$1"; echo "$2" | sed 's/^/     | /'; }; }
+lacks() { echo "$2" | grep -q -- "$3" && { bad "$1"; echo "$2" | sed 's/^/     | /'; } || ok "$1"; }
+# age FILE HOURS: set mtime of FILE to HOURS hours ago
+age() { python3 -c 'import os,sys,time; t=time.time()-float(sys.argv[2])*3600; os.utime(sys.argv[1],(t,t),follow_symlinks=False)' "$1" "$2"; }
+
+R="$W/a/b/root"
+mkdir -p "$R/stale" "$R/live" "$R/empty" "$R/keep-me" "$R/future" "$R/target"
+echo x > "$R/stale/f";   age "$R/stale/f" 72
+echo x > "$R/live/old";  age "$R/live/old" 72
+echo x > "$R/live/new"
+echo x > "$R/keep-me/f"; age "$R/keep-me/f" 72
+echo x > "$R/future/f";  age "$R/future/f" -48
+echo x > "$R/target/precious"
+ln -s "$R/target" "$R/linked"
+age "$R/empty" 72
+
+out=$($NJ "$R")
+has "dry run lists the stale child" "$out" "$R/stale"
+has "dry run says it is a dry run" "$out" "dry run"
+[ -d "$R/stale" ] && ok "dry run deletes nothing" || bad "dry run deletes nothing"
+
+out=$($NJ --apply --exclude 'keep-*' "$R")
+[ ! -e "$R/stale" ] && ok "--apply removes the stale child" || bad "--apply removes the stale child"
+[ ! -e "$R/empty" ] && ok "--apply removes the old empty child" || bad "--apply removes the old empty child"
+[ -f "$R/live/new" ] && [ -f "$R/live/old" ] && ok "--apply keeps a child with a fresh file" || bad "--apply keeps a child with a fresh file"
+[ -d "$R/keep-me" ] && ok "--exclude keeps a matching child" || bad "--exclude keeps a matching child"
+[ -d "$R/future" ] && ok "future mtime child is kept" || bad "future mtime child is kept"
+[ -L "$R/linked" ] && [ -f "$R/target/precious" ] && ok "symlinked child and its target survive" || bad "symlinked child and its target survive"
+[ -d "$R" ] && ok "ROOT itself is never removed" || bad "ROOT itself is never removed"
+has "summary says removed" "$out" "removed 2 dirs"
+
+# links inside a stale child are removed as links, not followed
+mkdir -p "$R/s2"; echo x > "$R/s2/f"; ln -s "$R/target" "$R/s2/ln"
+age "$R/s2/f" 72; age "$R/s2/ln" 72
+$NJ --apply "$R" >/dev/null
+[ ! -e "$R/s2" ] && [ -f "$R/target/precious" ] && ok "links inside a stale child are not followed" || bad "links inside a stale child are not followed"
+
+# refusals
+out=$($NJ / 2>&1); rc=$?
+[ $rc = 2 ] && has "refuses /" "$out" "REFUSED" || bad "refuses / (exit $rc)"
+out=$(HOME="$W/a/b" $NJ "$W/a/b" 2>&1); rc=$?
+[ $rc = 2 ] && has "refuses the home directory" "$out" "home directory" || bad "refuses home (exit $rc)"
+ln -s "$R" "$W/a/b/rootlink"
+out=$($NJ "$W/a/b/rootlink" 2>&1); rc=$?
+[ $rc = 2 ] && has "refuses a symlink ROOT" "$out" "symlink" || bad "refuses a symlink ROOT (exit $rc)"
+out=$($NJ /nonexistent 2>&1); rc=$?
+[ $rc = 2 ] && has "refuses a shallow ROOT" "$out" "too shallow" || bad "refuses a shallow ROOT (exit $rc)"
+
+# --min-age parsing
+out=$($NJ --min-age 5x "$R" 2>&1); [ $? -ne 0 ] && ok "bad --min-age is rejected" || bad "bad --min-age is rejected"
+
+[ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
+exit $fail
