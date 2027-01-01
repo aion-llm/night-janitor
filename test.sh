@@ -55,6 +55,9 @@ out=$($NJ "$W/a/b/rootlink" 2>&1); rc=$?
 out=$($NJ /nonexistent 2>&1); rc=$?
 [ $rc = 2 ] && has "refuses a shallow ROOT" "$out" "too shallow" || bad "refuses a shallow ROOT (exit $rc)"
 
+out=$($NJ /usr/local/bin 2>&1); rc=$?
+[ $rc = 2 ] && has "refuses a system directory" "$out" "system directory" || bad "refuses a system directory (exit $rc)"
+
 # --min-age parsing
 out=$($NJ --min-age 5x "$R" 2>&1); [ $? -ne 0 ] && ok "bad --min-age is rejected" || bad "bad --min-age is rejected"
 

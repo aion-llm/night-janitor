@@ -12,6 +12,11 @@ import sys
 import time
 
 __version__ = "0.2.0"
+# System directories deep enough to pass the depth check that are still never a
+# sensible ROOT: their children are programs, libraries and system state.
+SYSTEM_ROOTS = ("/usr/local/bin", "/usr/local/lib", "/usr/local/sbin",
+                "/System/Library", "/Library/Application Support",
+                "/Library/Developer", "/private/etc", "/private/var")
 FUTURE_SLACK = 300  # seconds of clock skew tolerated before "future mtime"
 
 
@@ -58,6 +63,8 @@ def check_root(root):
     parts = [p for p in path.split(os.sep) if p]
     if path == os.sep or len(parts) < 3:
         return "too shallow (need at least 3 path components)"
+    if path in SYSTEM_ROOTS or os.path.realpath(path) in SYSTEM_ROOTS:
+        return "is a system directory"
     home = os.environ.get("HOME")
     if home:
         homes = {os.path.abspath(home), os.path.realpath(home)}
