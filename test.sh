@@ -64,6 +64,15 @@ mkdir "$R/keep-2"; echo x > "$R/keep-2/f"; age "$R/keep-2/f" 72
 has "-v explains an excluded child" "$($NJ -v --exclude 'keep-*' "$R")" "keep-2 (excluded)"
 out=$($NJ "$R"); lacks "quiet by default about kept children" "$out" "^keep "
 
+M="$W/m/n/root"; mkdir -p "$M/d1" "$M/d2" "$M/d3"
+for d in d1 d2 d3; do echo x > "$M/$d/f"; age "$M/$d/f" 72; done
+out=$($NJ --apply --max-delete 2 "$M")
+left=$(ls "$M" | wc -l | tr -d ' ')
+[ "$left" = 1 ] && ok "--max-delete 2 removes exactly two of three" || bad "--max-delete left $left"
+has "--max-delete says it stopped" "$out" "stopping: --max-delete 2 reached"
+$NJ --apply --max-delete 0 "$M" >/dev/null
+[ -d "$M/$(ls "$M" | head -1)" ] && ok "--max-delete 0 removes nothing" || bad "--max-delete 0 removes nothing"
+
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"

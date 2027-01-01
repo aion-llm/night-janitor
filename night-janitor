@@ -95,6 +95,8 @@ def main(argv=None):
                     help="30m, 6h, 2d (default 24h)")
     ap.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                     help="skip children whose name matches GLOB (repeatable)")
+    ap.add_argument("--max-delete", type=int, default=None, metavar="N",
+                    help="stop after removing N directories (a seatbelt for cron)")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="also say why each kept child was kept")
     ap.add_argument("--version", action="version", version="night-janitor " + __version__)
@@ -106,6 +108,7 @@ def main(argv=None):
         if a.verbose:
             print("keep      %s (%s)" % (child, reason))
 
+    capped = False
     verb = "removed" if a.apply else "would remove"
 
     for root in a.roots:
@@ -114,6 +117,8 @@ def main(argv=None):
             print("REFUSED %s: %s" % (root, bad), file=sys.stderr)
             refused += 1
             continue
+        if capped:
+            break
         root = os.path.abspath(root)
         try:
             names = sorted(os.listdir(root))
@@ -123,6 +128,10 @@ def main(argv=None):
             continue
         for name in names:
             child = os.path.join(root, name)
+            if a.max_delete is not None and count >= a.max_delete:
+                print("stopping: --max-delete %d reached" % a.max_delete)
+                capped = True
+                break
             try:
                 if os.path.islink(child) or not os.path.isdir(child):
                     why(child, "not a real directory")
