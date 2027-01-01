@@ -1,0 +1,9 @@
+[Unit]
+Description=Remove stale agent temp directories
+
+[Service]
+Type=oneshot
+# Edit the path and the root. --max-delete is a seatbelt.
+ExecStart=/usr/local/bin/night-janitor --apply --min-age 2d --max-delete 50 /var/tmp/agents
+Nice=19
+IOSchedulingClass=idle
