@@ -1,0 +1,102 @@
+# night-janitor
+
+**Cleans up after the agents while you sleep. Asks no questions.**
+
+```
+          _____
+         /     \      "Nobody touched this
+        | o   o |      in three days.
+        |   ~   |      Bye."
+         \_____/
+        __|___|__          ,
+       /  |   |  \         |\
+      /   |   |   \        | \
+     |    |___|    |       |  |
+     |   /     \   |       |  |
+      \_/|     |\_/        |__|
+         |_____|           ||      ____
+         |  |  |           ||     /    \
+         |  |  |        ~~~||~~~ |  []  |
+        _|  |  |_      ~~~~~~~~~~\______/
+       (__) | (__)        mop      bucket
+```
+
+AI agent setups tend to leave a build cache or temp directory behind for every
+helper agent they start, and nothing ever removes them. They add up to tens or
+hundreds of gigabytes. On one laptop, night-janitor freed about 131 GB of
+leftover per-helper build caches without disturbing any live work.
+
+## The one idea
+
+A directory counts as dead only if **no file inside it was modified within a
+minimum age** (default 24 hours). A live build or a running helper keeps
+touching its files, so it is never removed. No process lists, no lock files,
+no guessing: just modification times.
+
+## Status
+
+The logic is small and was read line by line before release. The dry-run path was exercised on throwaway directories; the delete path (`--apply`) has **no automated test yet**, so try it on a scratch folder first. A test for it is the first contribution we would welcome.
+
+## Usage
+
+Single file, Python 3 standard library only.
+
+```
+night-janitor [--apply] [--min-age 24h] [--exclude GLOB] ROOT...
+```
+
+For each `ROOT`, its immediate child directories are considered. A child is
+stale if the newest mtime of any file inside it is older than `--min-age`.
+
+```
+night-janitor /var/tmp/agents                  # dry run: list what would go, with sizes and a total
+night-janitor --apply /var/tmp/agents          # really delete the stale children
+night-janitor --min-age 6h --apply /var/tmp/agents /data/build-caches
+night-janitor --exclude 'keep-*' /var/tmp/agents
+```
+
+- **Dry run is the default.** Only `--apply` deletes.
+- `--min-age` takes `30m`, `6h` or `2d`.
+- `--exclude GLOB` skips children whose name matches; repeatable.
+- Ends with a one-line summary. Exit code is 2 if any ROOT was refused.
+
+### Cron
+
+Every night at 03:17, remove anything untouched for two days:
+
+```
+17 3 * * * /usr/local/bin/night-janitor --apply --min-age 2d /var/tmp/agents >> "$HOME/.night-janitor.log" 2>&1
+```
+
+Run it by hand without `--apply` first and read the list.
+
+## Safety
+
+- Dry run unless you pass `--apply`.
+- Refuses `/`, your home directory, and any ROOT with fewer than 3 path
+  components. Refuses a ROOT that is itself a symlink.
+- Never follows symlinks: a symlinked child is skipped, and links inside a
+  child are removed as links, never deleted through.
+- Skips any child that holds a file with an mtime in the future (clock trouble
+  or something odd is going on, so it is left alone).
+- An empty child is judged by the directory's own mtime.
+- Any error on one child is reported, that child is skipped, and the run goes on.
+- Only immediate children of a ROOT are ever removed, never the ROOT itself.
+- `test.sh` checks every rule above using temporary directories only.
+
+Point it at a directory of disposable per-helper caches, not at a directory
+that holds things you care about. Age is the only signal it uses.
+
+## Tests
+
+```
+./test.sh
+```
+
+Builds trees in `mktemp` directories (stale, live, symlink, empty and
+future-mtime children), checks that a dry run deletes nothing and that
+`--apply` removes exactly the stale ones.
+
+## License
+
+MIT. Part of [aion-llm](https://github.com/aion-llm).

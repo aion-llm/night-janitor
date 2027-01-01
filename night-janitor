@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""night-janitor: remove stale per-helper temp/cache directories, safely.
+
+A child directory of ROOT is stale only if NO file inside it was modified
+within --min-age. Dry run by default; --apply deletes. Standard library only.
+"""
+import argparse
+import fnmatch
+import os
+import shutil
+import sys
+import time
+
+FUTURE_SLACK = 300  # seconds of clock skew tolerated before "future mtime"
+
+
+def parse_age(text):
+    units = {"m": 60, "h": 3600, "d": 86400}
+    if len(text) < 2 or text[-1] not in units or not text[:-1].isdigit():
+        raise argparse.ArgumentTypeError("use 30m, 6h or 2d, got %r" % text)
+    return int(text[:-1]) * units[text[-1]]
+
+
+def human(n):
+    for unit in ("B", "K", "M", "G", "T"):
+        if n < 1024 or unit == "T":
+            return "%d%s" % (n, unit) if unit == "B" else "%.1f%s" % (n, unit)
+        n /= 1024.0
+
+
+def disk_size(st):
+    return getattr(st, "st_blocks", 0) * 512 or st.st_size
+
+
+def check_root(root):
+    """Return an error string if ROOT is unsafe, else None."""
+    path = os.path.abspath(root)
+    if os.path.islink(path):
+        return "is a symlink"
+    parts = [p for p in path.split(os.sep) if p]
+    if path == os.sep or len(parts) < 3:
+        return "too shallow (need at least 3 path components)"
+    home = os.environ.get("HOME")
+    if home:
+        homes = {os.path.abspath(home), os.path.realpath(home)}
+        if path in homes or os.path.realpath(path) in homes:
+            return "is the home directory"
+    if not os.path.isdir(path):
+        return "is not a directory"
+    return None
+
+
+def scan(top):
+    """Walk TOP without following symlinks.
+
+    Returns (newest_file_mtime or None, has_future, size_bytes, files)
+    where files is a list of (path, mtime, size).
+    """
+    newest, future, size, files = None, False, 0, []
+    now = time.time()
+    stack = [top]
+    while stack:
+        d = stack.pop()
+        with os.scandir(d) as it:
+            for e in it:
+                st = e.stat(follow_symlinks=False)
+                if e.is_dir(follow_symlinks=False):
+                    stack.append(e.path)
+                    continue
+                sz = disk_size(st)
+                size += sz
+                files.append((e.path, st.st_mtime, sz))
+                if st.st_mtime > now + FUTURE_SLACK:
+                    future = True
+                if newest is None or st.st_mtime > newest:
+                    newest = st.st_mtime
+    return newest, future, size, files
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        prog="night-janitor",
+        description="Cleans up after the agents while you sleep. Asks no questions.")
+    ap.add_argument("roots", nargs="+", metavar="ROOT")
+    ap.add_argument("--apply", action="store_true", help="really delete (default: dry run)")
+    ap.add_argument("--min-age", type=parse_age, default=86400, metavar="AGE",
+                    help="30m, 6h, 2d (default 24h)")
+    ap.add_argument("--exclude", action="append", default=[], metavar="GLOB",
+                    help="skip children whose name matches GLOB (repeatable)")
+    a = ap.parse_args(argv)
+
+    cutoff = time.time() - a.min_age
+    total, count, skipped, errors, refused = 0, 0, 0, 0, 0
+    verb = "removed" if a.apply else "would remove"
+
+    for root in a.roots:
+        bad = check_root(root)
+        if bad:
+            print("REFUSED %s: %s" % (root, bad), file=sys.stderr)
+            refused += 1
+            continue
+        root = os.path.abspath(root)
+        try:
+            names = sorted(os.listdir(root))
+        except OSError as exc:
+            print("skip %s: %s" % (root, exc), file=sys.stderr)
+            errors += 1
+            continue
+        for name in names:
+            child = os.path.join(root, name)
+            try:
+                if os.path.islink(child) or not os.path.isdir(child):
+                    skipped += 1
+                    continue
+                if any(fnmatch.fnmatch(name, g) for g in a.exclude):
+                    skipped += 1
+                    continue
+                newest, future, size, files = scan(child)
+                if future:
+                    print("skip %s: file with mtime in the future" % child)
+                    skipped += 1
+                    continue
+                if newest is None:  # empty child: judge by the directory itself
+                    newest = os.lstat(child).st_mtime
+                if newest >= cutoff:
+                    skipped += 1
+                    continue
+                print("%8s  %s" % (human(size), child))
+                if a.apply:
+                    shutil.rmtree(child)  # never follows symlinks
+                total += size
+                count += 1
+            except OSError as exc:
+                print("skip %s: %s" % (child, exc), file=sys.stderr)
+                errors += 1
+
+    print("night-janitor: %s %d dirs, %s; kept/skipped %d, errors %d%s"
+          % (verb, count, human(total), skipped, errors,
+             "" if a.apply else " (dry run, use --apply)"))
+    return 2 if refused else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
