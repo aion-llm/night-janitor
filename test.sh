@@ -58,5 +58,7 @@ out=$($NJ /nonexistent 2>&1); rc=$?
 # --min-age parsing
 out=$($NJ --min-age 5x "$R" 2>&1); [ $? -ne 0 ] && ok "bad --min-age is rejected" || bad "bad --min-age is rejected"
 
+out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
+
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
 exit $fail

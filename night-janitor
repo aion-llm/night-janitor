@@ -11,6 +11,7 @@ import shutil
 import sys
 import time
 
+__version__ = "0.2.0"
 FUTURE_SLACK = 300  # seconds of clock skew tolerated before "future mtime"
 
 
@@ -87,6 +88,7 @@ def main(argv=None):
                     help="30m, 6h, 2d (default 24h)")
     ap.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                     help="skip children whose name matches GLOB (repeatable)")
+    ap.add_argument("--version", action="version", version="night-janitor " + __version__)
     a = ap.parse_args(argv)
 
     cutoff = time.time() - a.min_age
