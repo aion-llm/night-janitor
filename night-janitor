@@ -29,6 +29,13 @@ def human(n):
         n /= 1024.0
 
 
+def human_age(sec):
+    for unit, n in (("d", 86400), ("h", 3600), ("m", 60)):
+        if sec >= n:
+            return "%d%s" % (sec // n, unit)
+    return "%ds" % max(sec, 0)
+
+
 def disk_size(st):
     return getattr(st, "st_blocks", 0) * 512 or st.st_size
 
@@ -88,11 +95,17 @@ def main(argv=None):
                     help="30m, 6h, 2d (default 24h)")
     ap.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                     help="skip children whose name matches GLOB (repeatable)")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    help="also say why each kept child was kept")
     ap.add_argument("--version", action="version", version="night-janitor " + __version__)
     a = ap.parse_args(argv)
 
     cutoff = time.time() - a.min_age
     total, count, skipped, errors, refused = 0, 0, 0, 0, 0
+    def why(child, reason):
+        if a.verbose:
+            print("keep      %s (%s)" % (child, reason))
+
     verb = "removed" if a.apply else "would remove"
 
     for root in a.roots:
@@ -112,9 +125,11 @@ def main(argv=None):
             child = os.path.join(root, name)
             try:
                 if os.path.islink(child) or not os.path.isdir(child):
+                    why(child, "not a real directory")
                     skipped += 1
                     continue
                 if any(fnmatch.fnmatch(name, g) for g in a.exclude):
+                    why(child, "excluded")
                     skipped += 1
                     continue
                 newest, future, size, files = scan(child)
@@ -125,6 +140,7 @@ def main(argv=None):
                 if newest is None:  # empty child: judge by the directory itself
                     newest = os.lstat(child).st_mtime
                 if newest >= cutoff:
+                    why(child, "touched %s ago" % human_age(time.time() - newest))
                     skipped += 1
                     continue
                 print("%8s  %s" % (human(size), child))

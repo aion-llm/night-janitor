@@ -58,6 +58,12 @@ out=$($NJ /nonexistent 2>&1); rc=$?
 # --min-age parsing
 out=$($NJ --min-age 5x "$R" 2>&1); [ $? -ne 0 ] && ok "bad --min-age is rejected" || bad "bad --min-age is rejected"
 
+out=$($NJ -v "$R")
+has "-v explains a kept child" "$out" "keep .*live (touched"
+mkdir "$R/keep-2"; echo x > "$R/keep-2/f"; age "$R/keep-2/f" 72
+has "-v explains an excluded child" "$($NJ -v --exclude 'keep-*' "$R")" "keep-2 (excluded)"
+out=$($NJ "$R"); lacks "quiet by default about kept children" "$out" "^keep "
+
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
