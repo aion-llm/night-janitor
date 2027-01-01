@@ -102,11 +102,42 @@ def scan(top):
     return newest, future, size, files
 
 
+CONFIG_KEYS = {"min-age", "min-size", "exclude", "max-delete"}
+
+
+def read_config(path):
+    """Parse a config file of `key = value` lines into (option args, roots).
+
+    Keys: min-age, min-size, exclude (repeatable), max-delete, root (repeatable).
+    `apply` is deliberately not a key: deleting must be asked for on the command line.
+    """
+    args, roots = [], []
+    with open(path) as f:
+        for n, raw in enumerate(f, 1):
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            key, sep, val = line.partition("=")
+            key, val = key.strip(), val.strip()
+            if not sep or not val:
+                raise SystemExit("%s:%d: expected key = value" % (path, n))
+            if key == "root":
+                roots.append(val)
+            elif key in CONFIG_KEYS:
+                args += ["--" + key, val]
+            else:
+                raise SystemExit("%s:%d: unknown key %r%s" % (
+                    path, n, key, " (--apply must be on the command line)" if key == "apply" else ""))
+    return args, roots
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(
         prog="night-janitor",
         description="Cleans up after the agents while you sleep. Asks no questions.")
-    ap.add_argument("roots", nargs="+", metavar="ROOT")
+    ap.add_argument("roots", nargs="*", metavar="ROOT")
+    ap.add_argument("--config", metavar="FILE",
+                    help="read defaults from FILE (key = value lines; the command line wins)")
     ap.add_argument("--apply", action="store_true", help="really delete (default: dry run)")
     ap.add_argument("--min-age", type=parse_age, default=86400, metavar="AGE",
                     help="30m, 6h, 2d (default 24h)")
@@ -119,7 +150,14 @@ def main(argv=None):
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="also say why each kept child was kept")
     ap.add_argument("--version", action="version", version="night-janitor " + __version__)
+    argv = sys.argv[1:] if argv is None else list(argv)
     a = ap.parse_args(argv)
+    if a.config:
+        cfg_args, cfg_roots = read_config(a.config)
+        a = ap.parse_args(cfg_args + argv)  # command line comes last, so it wins
+        a.roots = a.roots or cfg_roots
+    if not a.roots:
+        ap.error("give at least one ROOT (or root = ... in --config)")
 
     cutoff = time.time() - a.min_age
     total, count, skipped, errors, refused = 0, 0, 0, 0, 0

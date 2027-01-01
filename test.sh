@@ -85,6 +85,20 @@ out=$($NJ --min-size lots "$S" 2>&1); [ $? -ne 0 ] && ok "bad --min-size is reje
 
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
+# --config
+C="$W/c/d/root"; mkdir -p "$C/old" "$C/keep-old"
+echo x > "$C/old/f"; echo x > "$C/keep-old/f"; age "$C/old/f" 72; age "$C/keep-old/f" 72
+printf '# nightly\nmin-age = 2d\nexclude = keep-*\nroot = %s\n' "$C" > "$W/nj.conf"
+out=$($NJ --config "$W/nj.conf")
+has "--config supplies the root and lists the stale child" "$out" "$C/old"
+[ -d "$C/old" ] && ok "--config alone never deletes" || bad "--config alone never deletes"
+$NJ --config "$W/nj.conf" --apply >/dev/null
+{ [ ! -e "$C/old" ] && [ -d "$C/keep-old" ]; } && ok "--config with --apply honours exclude" || bad "--config with --apply honours exclude"
+printf 'apply = yes\nroot = %s\n' "$C" > "$W/bad.conf"
+out=$($NJ --config "$W/bad.conf" 2>&1); rc=$?
+{ [ $rc != 0 ] && echo "$out" | grep -q "command line"; } && ok "apply is refused as a config key" || bad "apply is refused as a config key"
+out=$($NJ 2>&1); [ $? -ne 0 ] && ok "no ROOT is an error" || bad "no ROOT is an error"
+
 # completions must mention every long option the CLI has
 for opt in $($NJ --help | grep -o -- '--[a-z-]*' | sort -u); do
     grep -q -- "$opt" "$HERE/completions/night-janitor.bash" && grep -q -- "$opt" "$HERE/completions/_night-janitor" \

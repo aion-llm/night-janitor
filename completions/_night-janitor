@@ -2,6 +2,7 @@
 # zsh completion for night-janitor. Put this file in a directory on $fpath.
 _arguments -s \
   '--apply[really delete (default: dry run)]' \
+  '--config=[read defaults from a file]:config file:_files' \
   '--min-age=[only remove children untouched this long]:age:(30m 6h 24h 2d 7d)' \
   '--min-size=[ignore stale children smaller than this]:size:(500k 100M 1G)' \
   '*--exclude=[skip children whose name matches GLOB]:glob:' \

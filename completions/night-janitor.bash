@@ -7,10 +7,11 @@ _night_janitor() {
     case "$prev" in
         --min-age)  COMPREPLY=($(compgen -W "30m 6h 24h 2d 7d" -- "$cur")); return ;;
         --min-size) COMPREPLY=($(compgen -W "500k 100M 1G" -- "$cur")); return ;;
+        --config) COMPREPLY=($(compgen -f -- "$cur")); return ;;
         --exclude|--max-delete) return ;;
     esac
     if [[ "$cur" == -* ]]; then
-        COMPREPLY=($(compgen -W "--apply --min-age --min-size --exclude --max-delete --verbose -v --version --help -h" -- "$cur"))
+        COMPREPLY=($(compgen -W "--apply --config --min-age --min-size --exclude --max-delete --verbose -v --version --help -h" -- "$cur"))
     else
         COMPREPLY=($(compgen -d -- "$cur"))
     fi
