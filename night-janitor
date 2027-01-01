@@ -232,7 +232,8 @@ def main(argv=None):
                     continue
                 if not a.quiet:
                     say("%8s  %s" % (human(size), child))
-                removed_list.append({"path": child, "bytes": size})
+                removed_list.append({"path": child, "bytes": size,
+                                     "idle_seconds": int(time.time() - newest)})
                 if a.apply:
                     shutil.rmtree(child)  # never follows symlinks
                 total += size

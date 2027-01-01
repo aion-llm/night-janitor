@@ -118,7 +118,7 @@ out=$($NJ --config "$W/bad.conf" 2>&1); rc=$?
 out=$($NJ 2>&1); [ $? -ne 0 ] && ok "no ROOT is an error" || bad "no ROOT is an error"
 
 # --json
-J=$($NJ --json "$Q"); echo "$J" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["apply"] is False and d["count"]==1 and d["would_remove"][0]["path"].endswith("/old") and d["exit"]==0' \
+J=$($NJ --json "$Q"); echo "$J" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["apply"] is False and d["count"]==1 and d["would_remove"][0]["path"].endswith("/old") and d["exit"]==0 and 71*3600 < d["would_remove"][0]["idle_seconds"] < 73*3600' \
     && ok "--json prints a parseable would_remove list" || bad "--json prints a parseable would_remove list"
 J=$($NJ --json --apply "$Q"); echo "$J" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["apply"] is True and len(d["removed"])==1' \
     && ok "--json --apply lists what was removed" || bad "--json --apply lists what was removed"

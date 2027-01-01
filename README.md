@@ -60,7 +60,7 @@ night-janitor --exclude 'keep-*' /var/tmp/agents
 - `--exclude GLOB` skips children whose name matches; repeatable.
 - `--max-delete N` stops after N removals; a cap for unattended runs.
 - `--min-size SIZE` (`500k`, `100M`, `2G`) leaves stale children smaller than that alone.
-- `--json` prints one JSON object (`would_remove` or `removed`, `kept`, `count`, `bytes`, `errors`, `exit`) instead of text. It cannot be combined with `-q` or `-v`.
+- `--json` prints one JSON object (`would_remove` or `removed`, each with its `bytes` and `idle_seconds`; `kept`, `count`, `bytes`, `errors`, `exit`) instead of text. It cannot be combined with `-q` or `-v`.
 - `--config FILE` reads defaults from a file of `key = value` lines, so a cron line stays short:
 
   ```

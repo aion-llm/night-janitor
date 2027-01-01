@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- `--json` prints one JSON object instead of text.
+- `--json` prints one JSON object instead of text, with bytes and idle seconds per directory.
 
 ## 0.2.0
 - `test.sh`, including real `--apply` tests on temp directories only.
