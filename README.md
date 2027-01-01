@@ -86,7 +86,7 @@ Every night at 03:17, remove anything untouched for two days:
 
 Run it by hand without `--apply` first and read the list.
 
-`examples/` has a systemd service and timer and a launchd plist. `completions/` has bash and zsh completions, and `man/night-janitor.1` is a man page.
+`examples/` has a commented `night-janitor.conf`, a systemd service and timer and a launchd plist. `completions/` has bash and zsh completions, and `man/night-janitor.1` is a man page.
 
 ## Safety
 
