@@ -22,6 +22,16 @@ def parse_age(text):
     return int(text[:-1]) * units[text[-1]]
 
 
+def parse_size(text):
+    units = {"k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}
+    t = text.lower()
+    mult = units.get(t[-1:], 1)
+    digits = t[:-1] if t[-1:] in units else t
+    if not digits.isdigit():
+        raise argparse.ArgumentTypeError("use 500k, 100M or 2G, got %r" % text)
+    return int(digits) * mult
+
+
 def human(n):
     for unit in ("B", "K", "M", "G", "T"):
         if n < 1024 or unit == "T":
@@ -95,6 +105,8 @@ def main(argv=None):
                     help="30m, 6h, 2d (default 24h)")
     ap.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                     help="skip children whose name matches GLOB (repeatable)")
+    ap.add_argument("--min-size", type=parse_size, default=0, metavar="SIZE",
+                    help="ignore stale children smaller than SIZE (500k, 100M, 2G)")
     ap.add_argument("--max-delete", type=int, default=None, metavar="N",
                     help="stop after removing N directories (a seatbelt for cron)")
     ap.add_argument("-v", "--verbose", action="store_true",
@@ -150,6 +162,10 @@ def main(argv=None):
                     newest = os.lstat(child).st_mtime
                 if newest >= cutoff:
                     why(child, "touched %s ago" % human_age(time.time() - newest))
+                    skipped += 1
+                    continue
+                if size < a.min_size:
+                    why(child, "stale but only %s, under --min-size" % human(size))
                     skipped += 1
                     continue
                 print("%8s  %s" % (human(size), child))

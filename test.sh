@@ -73,6 +73,13 @@ has "--max-delete says it stopped" "$out" "stopping: --max-delete 2 reached"
 $NJ --apply --max-delete 0 "$M" >/dev/null
 [ -d "$M/$(ls "$M" | head -1)" ] && ok "--max-delete 0 removes nothing" || bad "--max-delete 0 removes nothing"
 
+S="$W/s/t/root"; mkdir -p "$S/big" "$S/small"
+python3 -c 'open("'$S'/big/f","wb").write(b"x"*3000000)'; echo x > "$S/small/f"
+age "$S/big/f" 72; age "$S/small/f" 72
+$NJ --apply --min-size 1M "$S" >/dev/null
+{ [ -d "$S/small" ] && [ ! -e "$S/big" ]; } && ok "--min-size keeps small stale children" || bad "--min-size keeps small stale children"
+out=$($NJ --min-size lots "$S" 2>&1); [ $? -ne 0 ] && ok "bad --min-size is rejected" || bad "bad --min-size is rejected"
+
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
