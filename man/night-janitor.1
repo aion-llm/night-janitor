@@ -1,0 +1,49 @@
+.TH NIGHT-JANITOR 1 "" "night-janitor" "User Commands"
+.SH NAME
+night-janitor \- remove stale per-helper temp and cache directories, safely
+.SH SYNOPSIS
+.B night-janitor
+[\fB\-\-apply\fR] [\fB\-\-min\-age\fR \fIAGE\fR] [\fB\-\-min\-size\fR \fISIZE\fR]
+[\fB\-\-exclude\fR \fIGLOB\fR]... [\fB\-\-max\-delete\fR \fIN\fR] [\fB\-v\fR]
+\fIROOT\fR...
+.SH DESCRIPTION
+For each \fIROOT\fR, the immediate child directories are considered. A child is
+stale only if no file inside it was modified within \fB\-\-min\-age\fR. Stale
+children are listed with their sizes. Nothing is deleted unless
+\fB\-\-apply\fR is given.
+.SH OPTIONS
+.TP
+.B \-\-apply
+Really delete. The default is a dry run.
+.TP
+.BI \-\-min\-age " AGE"
+Minimum age, as \fB30m\fR, \fB6h\fR or \fB2d\fR. Default \fB24h\fR.
+.TP
+.BI \-\-min\-size " SIZE"
+Leave stale children smaller than \fISIZE\fR (\fB500k\fR, \fB100M\fR, \fB2G\fR) alone.
+.TP
+.BI \-\-exclude " GLOB"
+Skip children whose name matches \fIGLOB\fR. May be repeated.
+.TP
+.BI \-\-max\-delete " N"
+Stop after removing \fIN\fR directories.
+.TP
+.BR \-v ", " \-\-verbose
+Also list kept children and the reason.
+.TP
+.B \-\-version
+Print the version.
+.SH EXIT STATUS
+0 on success, 2 if any \fIROOT\fR was refused.
+.SH SAFETY
+Refuses \fB/\fR, the home directory, any \fIROOT\fR with fewer than three path
+components, and any \fIROOT\fR that is a symlink. Never follows symlinks. Skips
+a child that holds a file with a modification time in the future. Only
+immediate children are removed, never the \fIROOT\fR itself.
+.SH EXAMPLES
+Dry run, then delete, everything untouched for two days:
+.PP
+.nf
+night-janitor \-\-min\-age 2d /var/tmp/agents
+night-janitor \-\-apply \-\-min\-age 2d /var/tmp/agents
+.fi
