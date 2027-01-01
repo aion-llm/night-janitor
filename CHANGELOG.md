@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `--json` prints one JSON object instead of text.
+
 ## 0.2.0
 - `test.sh`, including real `--apply` tests on temp directories only.
 - New options: `--config FILE`, `--min-size`, `--max-delete`, `-q`, `-v`, `--version`.

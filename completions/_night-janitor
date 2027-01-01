@@ -9,6 +9,7 @@ _arguments -s \
   '--max-delete=[stop after removing N directories]:count:' \
   '(-q --quiet)'{-q,--quiet}'[print only the summary line]' \
   '(-v --verbose)'{-v,--verbose}'[say why each kept child was kept]' \
+  '--json[print one JSON object instead of text]' \
   '--version[show the version]' \
   '(-h --help)'{-h,--help}'[show help]' \
   '*:root directory:_directories'

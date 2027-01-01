@@ -117,6 +117,13 @@ out=$($NJ --config "$W/bad.conf" 2>&1); rc=$?
 { [ $rc != 0 ] && echo "$out" | grep -q "command line"; } && ok "apply is refused as a config key" || bad "apply is refused as a config key"
 out=$($NJ 2>&1); [ $? -ne 0 ] && ok "no ROOT is an error" || bad "no ROOT is an error"
 
+# --json
+J=$($NJ --json "$Q"); echo "$J" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["apply"] is False and d["count"]==1 and d["would_remove"][0]["path"].endswith("/old") and d["exit"]==0' \
+    && ok "--json prints a parseable would_remove list" || bad "--json prints a parseable would_remove list"
+J=$($NJ --json --apply "$Q"); echo "$J" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["apply"] is True and len(d["removed"])==1' \
+    && ok "--json --apply lists what was removed" || bad "--json --apply lists what was removed"
+$NJ --json -q "$Q" >/dev/null 2>&1; [ $? -ne 0 ] && ok "--json with -q is rejected" || bad "--json with -q is rejected"
+
 # completions must mention every long option the CLI has
 for opt in $($NJ --help | grep -o -- '--[a-z-]*' | sort -u); do
     grep -q -- "$opt" "$HERE/completions/night-janitor.bash" && grep -q -- "$opt" "$HERE/completions/_night-janitor" \

@@ -6,6 +6,7 @@ within --min-age. Dry run by default; --apply deletes. Standard library only.
 """
 import argparse
 import fnmatch
+import json
 import os
 import shutil
 import sys
@@ -149,6 +150,8 @@ def main(argv=None):
                     help="stop after removing N directories (a seatbelt for cron)")
     ap.add_argument("-q", "--quiet", action="store_true",
                     help="print only the summary line (and errors), for cron logs")
+    ap.add_argument("--json", action="store_true",
+                    help="print one JSON object instead of text (for scripts)")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="also say why each kept child was kept")
     ap.add_argument("--version", action="version", version="night-janitor " + __version__)
@@ -160,12 +163,21 @@ def main(argv=None):
         a.roots = a.roots or cfg_roots
     if a.quiet and a.verbose:
         ap.error("--quiet and --verbose cannot be combined")
+    if a.json and (a.quiet or a.verbose):
+        ap.error("--json cannot be combined with --quiet or --verbose")
     if not a.roots:
         ap.error("give at least one ROOT (or root = ... in --config)")
 
     cutoff = time.time() - a.min_age
     total, count, skipped, errors, refused = 0, 0, 0, 0, 0
+    removed_list, kept_list = [], []
+
+    def say(text):
+        if not a.json:
+            print(text)
+
     def why(child, reason):
+        kept_list.append({"path": child, "reason": reason})
         if a.verbose:
             print("keep      %s (%s)" % (child, reason))
 
@@ -190,7 +202,7 @@ def main(argv=None):
         for name in names:
             child = os.path.join(root, name)
             if a.max_delete is not None and count >= a.max_delete:
-                print("stopping: --max-delete %d reached" % a.max_delete)
+                say("stopping: --max-delete %d reached" % a.max_delete)
                 capped = True
                 break
             try:
@@ -204,7 +216,8 @@ def main(argv=None):
                     continue
                 newest, future, size, files = scan(child)
                 if future:
-                    print("skip %s: file with mtime in the future" % child)
+                    say("skip %s: file with mtime in the future" % child)
+                    kept_list.append({"path": child, "reason": "file with mtime in the future"})
                     skipped += 1
                     continue
                 if newest is None:  # empty child: judge by the directory itself
@@ -218,7 +231,8 @@ def main(argv=None):
                     skipped += 1
                     continue
                 if not a.quiet:
-                    print("%8s  %s" % (human(size), child))
+                    say("%8s  %s" % (human(size), child))
+                removed_list.append({"path": child, "bytes": size})
                 if a.apply:
                     shutil.rmtree(child)  # never follows symlinks
                 total += size
@@ -227,6 +241,14 @@ def main(argv=None):
                 print("skip %s: %s" % (child, exc), file=sys.stderr)
                 errors += 1
 
+    rc = 2 if refused else (1 if errors else 0)
+    if a.json:
+        print(json.dumps({"version": __version__, "apply": a.apply,
+                          "removed" if a.apply else "would_remove": removed_list,
+                          "kept": kept_list, "count": count, "bytes": total,
+                          "skipped": skipped, "errors": errors, "refused": refused,
+                          "exit": rc}, indent=2))
+        return rc
     print("night-janitor: %s %d dirs, %s; kept/skipped %d, errors %d%s"
           % (verb, count, human(total), skipped, errors,
              "" if a.apply else " (dry run, use --apply)"))
