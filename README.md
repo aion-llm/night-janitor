@@ -42,7 +42,7 @@ The logic is small and was read line by line before release. `test.sh` exercises
 Single file, Python 3 standard library only.
 
 ```
-night-janitor [--apply] [--min-age 24h] [--exclude GLOB] [--max-delete N] [--min-size SIZE] [--config FILE] [-v] ROOT...
+night-janitor [--apply] [--min-age 24h] [--exclude GLOB] [--max-delete N] [--min-size SIZE] [--config FILE] [-q | -v | --json] ROOT...
 ```
 
 For each `ROOT`, its immediate child directories are considered. A child is
