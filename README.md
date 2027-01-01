@@ -35,7 +35,7 @@ no guessing: just modification times.
 
 ## Status
 
-The logic is small and was read line by line before release. The dry-run path was exercised on throwaway directories; the delete path (`--apply`) has **no automated test yet**, so try it on a scratch folder first. A test for it is the first contribution we would welcome.
+The logic is small and was read line by line before release. `test.sh` exercises both the dry-run path and the delete path (`--apply`) on throwaway directories. Still try it on a scratch folder first.
 
 ## Usage
 
