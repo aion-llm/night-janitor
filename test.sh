@@ -98,6 +98,11 @@ if [ "$(id -u)" != 0 ]; then
     has "the failure is reported" "$out" "errors 1"
 fi
 
+Q="$W/q/r/root"; mkdir -p "$Q/old"; echo x > "$Q/old/f"; age "$Q/old/f" 72
+out=$($NJ -q "$Q"); [ "$(echo "$out" | wc -l | tr -d ' ')" = 1 ] && ok "-q prints only the summary" || bad "-q prints only the summary"
+has "-q summary still counts the stale child" "$out" "would remove 1 dirs"
+$NJ -q -v "$Q" >/dev/null 2>&1; [ $? -ne 0 ] && ok "-q with -v is rejected" || bad "-q with -v is rejected"
+
 # --config
 C="$W/c/d/root"; mkdir -p "$C/old" "$C/keep-old"
 echo x > "$C/old/f"; echo x > "$C/keep-old/f"; age "$C/old/f" 72; age "$C/keep-old/f" 72

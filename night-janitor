@@ -147,6 +147,8 @@ def main(argv=None):
                     help="ignore stale children smaller than SIZE (500k, 100M, 2G)")
     ap.add_argument("--max-delete", type=int, default=None, metavar="N",
                     help="stop after removing N directories (a seatbelt for cron)")
+    ap.add_argument("-q", "--quiet", action="store_true",
+                    help="print only the summary line (and errors), for cron logs")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="also say why each kept child was kept")
     ap.add_argument("--version", action="version", version="night-janitor " + __version__)
@@ -156,6 +158,8 @@ def main(argv=None):
         cfg_args, cfg_roots = read_config(a.config)
         a = ap.parse_args(cfg_args + argv)  # command line comes last, so it wins
         a.roots = a.roots or cfg_roots
+    if a.quiet and a.verbose:
+        ap.error("--quiet and --verbose cannot be combined")
     if not a.roots:
         ap.error("give at least one ROOT (or root = ... in --config)")
 
@@ -213,7 +217,8 @@ def main(argv=None):
                     why(child, "stale but only %s, under --min-size" % human(size))
                     skipped += 1
                     continue
-                print("%8s  %s" % (human(size), child))
+                if not a.quiet:
+                    print("%8s  %s" % (human(size), child))
                 if a.apply:
                     shutil.rmtree(child)  # never follows symlinks
                 total += size

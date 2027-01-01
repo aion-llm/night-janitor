@@ -11,7 +11,7 @@ _night_janitor() {
         --exclude|--max-delete) return ;;
     esac
     if [[ "$cur" == -* ]]; then
-        COMPREPLY=($(compgen -W "--apply --config --min-age --min-size --exclude --max-delete --verbose -v --version --help -h" -- "$cur"))
+        COMPREPLY=($(compgen -W "--apply --config --quiet -q --min-age --min-size --exclude --max-delete --verbose -v --version --help -h" -- "$cur"))
     else
         COMPREPLY=($(compgen -d -- "$cur"))
     fi
