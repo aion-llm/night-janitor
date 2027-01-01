@@ -1,0 +1,12 @@
+#compdef night-janitor
+# zsh completion for night-janitor. Put this file in a directory on $fpath.
+_arguments -s \
+  '--apply[really delete (default: dry run)]' \
+  '--min-age=[only remove children untouched this long]:age:(30m 6h 24h 2d 7d)' \
+  '--min-size=[ignore stale children smaller than this]:size:(500k 100M 1G)' \
+  '*--exclude=[skip children whose name matches GLOB]:glob:' \
+  '--max-delete=[stop after removing N directories]:count:' \
+  '(-v --verbose)'{-v,--verbose}'[say why each kept child was kept]' \
+  '--version[show the version]' \
+  '(-h --help)'{-h,--help}'[show help]' \
+  '*:root directory:_directories'
