@@ -82,5 +82,11 @@ out=$($NJ --min-size lots "$S" 2>&1); [ $? -ne 0 ] && ok "bad --min-size is reje
 
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
+# completions must mention every long option the CLI has
+for opt in $($NJ --help | grep -o -- '--[a-z-]*' | sort -u); do
+    grep -q -- "$opt" "$HERE/completions/night-janitor.bash" && grep -q -- "$opt" "$HERE/completions/_night-janitor" \
+        && ok "completions know $opt" || bad "completions know $opt"
+done
+
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
 exit $fail
