@@ -42,7 +42,7 @@ The logic is small and was read line by line before release. `test.sh` exercises
 Single file, Python 3 standard library only.
 
 ```
-night-janitor [--apply] [--min-age 24h] [--exclude GLOB] ROOT...
+night-janitor [--apply] [--min-age 24h] [--exclude GLOB] [--max-delete N] [-v] ROOT...
 ```
 
 For each `ROOT`, its immediate child directories are considered. A child is
@@ -58,6 +58,8 @@ night-janitor --exclude 'keep-*' /var/tmp/agents
 - **Dry run is the default.** Only `--apply` deletes.
 - `--min-age` takes `30m`, `6h` or `2d`.
 - `--exclude GLOB` skips children whose name matches; repeatable.
+- `--max-delete N` stops after N removals; a cap for unattended runs.
+- `-v` also lists kept children and why (excluded, or touched how long ago).
 - Ends with a one-line summary. Exit code is 2 if any ROOT was refused.
 
 ### Cron
