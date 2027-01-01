@@ -225,7 +225,9 @@ def main(argv=None):
     print("night-janitor: %s %d dirs, %s; kept/skipped %d, errors %d%s"
           % (verb, count, human(total), skipped, errors,
              "" if a.apply else " (dry run, use --apply)"))
-    return 2 if refused else 0
+    if refused:
+        return 2
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

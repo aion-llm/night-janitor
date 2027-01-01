@@ -85,6 +85,19 @@ out=$($NJ --min-size lots "$S" 2>&1); [ $? -ne 0 ] && ok "bad --min-size is reje
 
 out=$($NJ --version); has "--version prints the version" "$out" "night-janitor [0-9]"
 
+# a child that cannot be removed is reported and makes the exit code 1
+if [ "$(id -u)" != 0 ]; then
+    E="$W/e/f/root"; mkdir -p "$E/locked/inner" "$E/fine"
+    echo x > "$E/locked/inner/f"; echo x > "$E/fine/f"
+    age "$E/locked/inner/f" 72; age "$E/fine/f" 72
+    chmod 555 "$E/locked/inner"
+    out=$($NJ --apply "$E" 2>&1); rc=$?
+    chmod 755 "$E/locked/inner"
+    [ $rc = 1 ] && ok "exit 1 when a removal fails" || bad "exit 1 when a removal fails (got $rc)"
+    [ ! -e "$E/fine" ] && ok "a failed child does not stop the others" || bad "a failed child does not stop the others"
+    has "the failure is reported" "$out" "errors 1"
+fi
+
 # --config
 C="$W/c/d/root"; mkdir -p "$C/old" "$C/keep-old"
 echo x > "$C/old/f"; echo x > "$C/keep-old/f"; age "$C/old/f" 72; age "$C/keep-old/f" 72

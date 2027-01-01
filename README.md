@@ -72,7 +72,7 @@ night-janitor --exclude 'keep-*' /var/tmp/agents
 
   Keys are `min-age`, `min-size`, `exclude`, `max-delete` and `root` (`exclude` and `root` may repeat). The command line wins over the file. There is no `apply` key: deleting has to be asked for on the command line, every time.
 - `-v` also lists kept children and why (excluded, or touched how long ago).
-- Ends with a one-line summary. Exit code is 2 if any ROOT was refused.
+- Ends with a one-line summary. Exit code is 2 if any ROOT was refused, 1 if a child could not be read or removed.
 
 ### Cron
 

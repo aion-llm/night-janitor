@@ -39,7 +39,7 @@ Also list kept children and the reason.
 .B \-\-version
 Print the version.
 .SH EXIT STATUS
-0 on success, 2 if any \fIROOT\fR was refused.
+0 on success, 1 if a child could not be read or removed, 2 if any \fIROOT\fR was refused.
 .SH SAFETY
 Refuses \fB/\fR, the home directory, any \fIROOT\fR with fewer than three path
 components, and any \fIROOT\fR that is a symlink. Never follows symlinks. Skips
