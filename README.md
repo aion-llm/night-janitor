@@ -42,7 +42,7 @@ The logic is small and was read line by line before release. `test.sh` exercises
 Single file, Python 3 standard library only.
 
 ```
-night-janitor [--apply] [--min-age 24h] [--exclude GLOB] [--max-delete N] [--min-size SIZE] [-v] ROOT...
+night-janitor [--apply] [--min-age 24h] [--exclude GLOB] [--max-delete N] [--min-size SIZE] [--config FILE] [-v] ROOT...
 ```
 
 For each `ROOT`, its immediate child directories are considered. A child is
@@ -60,6 +60,17 @@ night-janitor --exclude 'keep-*' /var/tmp/agents
 - `--exclude GLOB` skips children whose name matches; repeatable.
 - `--max-delete N` stops after N removals; a cap for unattended runs.
 - `--min-size SIZE` (`500k`, `100M`, `2G`) leaves stale children smaller than that alone.
+- `--config FILE` reads defaults from a file of `key = value` lines, so a cron line stays short:
+
+  ```
+  # /etc/night-janitor.conf
+  min-age = 2d
+  exclude = keep-*
+  max-delete = 50
+  root = /var/tmp/agents
+  ```
+
+  Keys are `min-age`, `min-size`, `exclude`, `max-delete` and `root` (`exclude` and `root` may repeat). The command line wins over the file. There is no `apply` key: deleting has to be asked for on the command line, every time.
 - `-v` also lists kept children and why (excluded, or touched how long ago).
 - Ends with a one-line summary. Exit code is 2 if any ROOT was refused.
 
@@ -78,7 +89,7 @@ Run it by hand without `--apply` first and read the list.
 ## Safety
 
 - Dry run unless you pass `--apply`.
-- Refuses `/`, your home directory, and any ROOT with fewer than 3 path
+- Refuses `/`, your home directory, well-known system directories such as `/usr/local/bin`, and any ROOT with fewer than 3 path
   components. Refuses a ROOT that is itself a symlink.
 - Never follows symlinks: a symlinked child is skipped, and links inside a
   child are removed as links, never deleted through.
